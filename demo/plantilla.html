@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riesgo de crédito explicable</title>
+<meta name="description" content="Un modelo que estima la probabilidad de impago de un cliente de tarjeta y explica por qué, con datos públicos.">
+<link rel="canonical" href="https://www.stivenmartinez.com/proyectos/riesgo-credito">
+<meta property="og:title" content="Riesgo de crédito explicable">
+<meta property="og:description" content="Cambia los datos de un cliente y mira su probabilidad de impago y cuánto pesó cada dato.">
+<meta property="og:image" content="https://www.stivenmartinez.com/compartir.png">
+<style>
+@font-face{font-family:Geist;src:url(data:font/woff2;base64,/*GEIST*/) format("woff2");font-weight:100 900}
+@font-face{font-family:Mono;src:url(data:font/woff2;base64,/*MONO*/) format("woff2");font-weight:100 800}
+:root{--bg:#101114;--bar:#181a1f;--line:#2b2e35;--l2:#3d414b;--tx:#f2f3f5;--t2:#c7cad1;--t3:#a2a7b1;--ac:#ff8a5c;--sube:#e06a3b;--baja:#5f8fdc;--gris:#6b7280}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:dark;margin:0;background:var(--bg);color:var(--tx);font:16.5px/1.55 Geist,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1200px;margin:auto;padding:0 clamp(16px,4vw,40px)}
+h1{font-size:clamp(31px,4.6vw,50px);line-height:1.06;letter-spacing:-.025em;margin:0 0 12px;max-width:19ch;text-wrap:balance}
+h2{font-size:clamp(25px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;max-width:26ch;text-wrap:balance}
+h3{font-size:17px;margin:0 0 10px}
+p{margin:0 0 14px;max-width:66ch;color:var(--t2)}a{color:#ffb899}
+header{padding:clamp(28px,5vw,56px) 0 24px}
+section{padding:clamp(44px,6vw,76px) 0;border-top:1px solid var(--line)}
+.alza{background:var(--bar)}
+.panel{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--bar);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel>div{padding:clamp(18px,2.6vw,32px)}.panel>div+div{border-left:1px solid var(--line);background:#14161a}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;color:var(--t2);background:transparent;border:1px solid var(--l2);border-radius:7px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{color:var(--tx);border-color:var(--t3)}button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#1a0d07;font-weight:640}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+label,.et{display:flex;justify-content:space-between;gap:12px;font-size:15.5px;margin-top:22px}output,.n{font-family:Mono,monospace;font-variant-numeric:tabular-nums}
+output{color:var(--ac);white-space:nowrap}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ac)}
+.meses{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+.meses label{display:block;margin:0;font-size:13.5px;text-align:center;color:var(--t3)}
+select{display:block;width:100%;height:48px;margin-top:4px;font:600 16px Mono,monospace;text-align:center;text-align-last:center;color:var(--tx);background:var(--bg);border:1px solid var(--l2);border-radius:7px;appearance:none}
+select.con{background:var(--sube);border-color:var(--sube);color:#140904}
+.nota{font-size:14px;color:var(--t3);margin:6px 0 0}
+.prob{font-size:clamp(64px,9vw,112px);line-height:.95;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.regla{position:relative;height:12px;border-radius:6px;background:var(--line);margin:18px 0 34px}
+.regla i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--baja);transition:width .2s}.regla i.alerta{background:var(--sube)}
+.regla b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--tx)}.regla span{position:absolute;top:19px;font-size:13.5px;color:var(--t3);white-space:nowrap}
+.ap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 52px;gap:12px;align-items:center;padding:7px 0;font-size:15px}
+.ap small{display:block;font-size:13.5px;color:var(--t3)}.ap .n{text-align:right;font-size:14px}
+.eje{position:relative;height:16px;border-left:0;background:linear-gradient(var(--l2),var(--l2)) 50%/1px 100% no-repeat}
+.eje i{position:absolute;top:0;bottom:0;transition:width .2s,left .2s}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:26px}
+.cifras strong{display:block;font-size:clamp(26px,3.4vw,40px);line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.cifras span{font-size:14.5px;color:var(--t2)}
+canvas,svg{display:block;width:100%}
+.clave{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14.5px;color:var(--t2);margin:10px 0}.clave i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+.barra{margin:0 0 18px}.barra div{display:flex;justify-content:space-between;gap:10px;font-size:15.5px}.barra .r{display:block;height:16px;background:var(--line);margin-top:6px;border-radius:0 4px 4px 0}.barra .r i{display:block;height:100%;background:var(--gris);border-radius:0 4px 4px 0}
+table{width:100%;border-collapse:collapse;font-size:15.5px}th{font-weight:500;color:var(--t3);font-size:14px;text-align:right;vertical-align:bottom}th,td{padding:9px 6px;border-bottom:1px solid var(--line)}td{text-align:right}th:first-child,td:first-child{text-align:left;padding-left:0}tr.g td{padding-top:20px;color:var(--t3);font-size:14px}
+.mal{color:var(--ac);font-weight:700}
+ul{margin:0;padding:0;list-style:none}li{padding:12px 0;border-bottom:1px solid var(--line);color:var(--t2);max-width:75ch}li b{color:var(--tx)}
+#globo{position:fixed;pointer-events:none;background:#23262d;border:1px solid var(--l2);border-radius:6px;padding:7px 10px;font-size:14px;opacity:0;max-width:230px;z-index:2}
+footer{padding:28px 0 48px;border-top:1px solid var(--line);font-size:14.5px;color:var(--t3)}
+@media(max-width:820px){.panel,.dos{grid-template-columns:minmax(0,1fr)}.panel>div+div{border:0;border-top:1px solid var(--line)}.cifras{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){table{font-size:14px}th{font-size:13px}th,td{padding:8px 3px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <h1>¿Este cliente dejará de pagar el próximo mes?</h1>
+  <p>Cambia los datos de un cliente de tarjeta. El modelo estima su probabilidad de impago y muestra cuánto pesó cada dato.</p>
+</header>
+<div class="panel">
+  <div>
+    <h3>Cliente ficticio</h3>
+    <div class="fila" id="ejemplos"></div>
+    <label for="limite">Límite de crédito <output id="v-limite" for="limite"></output></label>
+    <input type="range" id="limite" min="10000" max="500000" step="10000">
+    <div class="et"><span>Meses de atraso en cada mes de 2005</span></div>
+    <div class="meses" id="meses"></div>
+    <label for="uso">Uso promedio del cupo <output id="v-uso" for="uso"></output></label>
+    <input type="range" id="uso" min="0" max="120" step="1">
+    <label for="pago">Pago promedio al mes, como parte del cupo <output id="v-pago" for="pago"></output></label>
+    <input type="range" id="pago" min="0" max="30" step="1">
+  </div>
+  <div aria-live="polite">
+    <div class="prob" id="prob"></div>
+    <p style="margin-top:10px" id="frase"></p>
+    <div class="regla"><i id="nivel"></i><b id="marca"></b><span id="marca-t"></span></div>
+    <h3>Por qué</h3>
+    <div class="clave"><span><i style="background:var(--baja)"></i>Baja el riesgo</span><span><i style="background:var(--sube)"></i>Sube el riesgo</span></div>
+    <div id="aportes"></div>
+    <p class="nota">Aportes en log-odds frente al cliente promedio. Sumados a la base dan exactamente la probabilidad.</p>
+  </div>
+</div>
+</div>
+<div style="height:clamp(44px,6vw,76px)"></div>
+
+<section class="alza"><div class="w">
+  <h2>Dónde poner la alerta depende de lo que cuesta equivocarse</h2>
+  <p>Son los <span id="n-prueba"></span> clientes que el modelo nunca vio al entrenar, ordenados por su probabilidad. Todo lo que queda a la derecha de la línea recibe una alerta.</p>
+  <label for="veces" style="max-width:640px"><span>Un impago sin detectar cuesta <b id="v-veces"></b> una falsa alarma</span></label>
+  <input type="range" id="veces" min="1" max="20" step="1" value="5" style="max-width:640px">
+  <div class="clave"><span><i style="background:var(--gris)"></i>Pagó</span><span><i style="background:var(--sube)"></i>No pagó</span><span>Cada punto son unos 10 clientes</span></div>
+  <canvas id="puntos" role="img" aria-label="Distribución de los clientes de prueba según su probabilidad de impago"></canvas>
+  <div class="cifras" id="cifras"></div>
+  <p class="nota" style="margin-top:20px">La relación de costos es un supuesto para simular, no un dato de la fuente. El corte se calcula como 1 / (1 + veces).</p>
+</div></section>
+
+<section><div class="w dos">
+  <div>
+    <h2>Se puede explicar, y eso tuvo un precio</h2>
+    <p>Un modelo de árboles ordena algo mejor a los clientes. Elegí la tarjeta de puntaje porque cada decisión se explica con una suma simple, y publico cuánto se pierde por esa elección.</p>
+    <p class="nota">AUC en la muestra de prueba: 0,5 es adivinar y 1 es separar perfecto. Las barras empiezan en 0,5. Entre paréntesis, el intervalo del 95 %.</p>
+  </div>
+  <div id="modelos"></div>
+</div></section>
+
+<section class="alza"><div class="w dos">
+  <div>
+    <h2>Cuando dice 40 %, ocurre cerca del 40 %</h2>
+    <p>Los clientes de prueba se dividen en grupos según su riesgo previsto. Mientras más cerca de la diagonal, más confiable es la probabilidad.</p>
+    <p class="nota">Toca o señala un punto para ver sus valores.</p>
+  </div>
+  <svg id="cal" height="340" role="img" aria-label="Impago previsto y real por grupo de riesgo"></svg>
+</div></section>
+
+<section><div class="w dos">
+  <div>
+    <h2>Los menores de 30 reciben más falsas alarmas</h2>
+    <p>El modelo no usa sexo, edad, educación ni estado civil. Aun así, quitar esas columnas no garantiza un trato igual, así que medí el resultado por grupo.</p>
+    <p id="t-equidad"></p>
+    <p>Antes de usarlo con personas reales habría que decidir si esa diferencia es aceptable y corregirla.</p>
+  </div>
+  <table><thead><tr><th>Grupo</th><th>Impago real</th><th>Impago previsto</th><th>Falsas alarmas</th></tr></thead><tbody id="equidad"></tbody></table>
+</div></section>
+
+<section class="alza"><div class="w dos">
+  <div><h2>Lo que este modelo no puede hacer</h2><p>Es un proyecto de portafolio. No sirve para aprobar ni negar créditos reales.</p></div>
+  <ul>
+    <li><b>Es de otro país y otra época.</b> Taiwán, 2005, en años de crisis de tarjetas. Para usarlo en Ecuador habría que entrenarlo y validarlo con datos locales.</li>
+    <li><b>Mira a clientes que ya tienen tarjeta.</b> Sirve para alertas tempranas, no para evaluar solicitudes nuevas.</li>
+    <li><b>Solo hay una fecha de corte.</b> No se pudo probar con un período posterior, que es la prueba que más importa en la práctica.</li>
+    <li><b>Explica al modelo, no a la persona.</b> Los aportes muestran asociación, no la causa del impago.</li>
+  </ul>
+</div></section>
+<div class="w"><footer>Datos: Yeh, I. (2009). Default of Credit Card Clients, UCI Machine Learning Repository, licencia CC BY 4.0. <a href="https://doi.org/10.24432/C55S3H">doi.org/10.24432/C55S3H</a>. Montos en dólares de Taiwán.<br>Proyecto de Stiven Martínez Rivera. <a href="https://github.com/smartinez437/riesgo-credito">Código en GitHub</a>. <a href="https://www.stivenmartinez.com">stivenmartinez.com</a></footer></div>
+<div id="globo"></div>
+<script>
+/*PUNTAJE*/
+{
+const M = /*MODELO*/;
+const R = /*RESULTADOS*/;
+const $ = (i) => document.getElementById(i), css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const num = (x, d = 0) => x.toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, ' ');
+const pct = (x, d = 0) => num(x * 100, d) + ' %';
+const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const NOMBRES = {
+  limite: ['Límite de crédito', (v) => 'NT$ ' + num(v)],
+  atraso_actual: ['Atraso actual', (v) => (v ? pl(v, 'mes', 'meses') : 'Al día')],
+  atraso_maximo: ['Mayor atraso', (v) => (v ? pl(v, 'mes', 'meses') : 'Ninguno')],
+  meses_con_atraso: ['Meses con atraso', (v) => v + ' de 6'],
+  uso_promedio: ['Uso del cupo', (v) => pct(v)],
+  esfuerzo_pago: ['Pago mensual', (v) => pct(v) + ' del cupo'],
+};
+const EJEMPLOS = [
+  ['Al día', { limite: 240000, estados: [0, 0, 0, 0, 0, 0], uso: 20, pago: 9 }],
+  ['Primer atraso', { limite: 120000, estados: [1, 0, 0, 0, 0, 0], uso: 55, pago: 4 }],
+  ['Atraso que crece', { limite: 50000, estados: [2, 2, 1, 0, 0, 0], uso: 92, pago: 2 }],
+];
+const MESES = ['Sep', 'Ago', 'Jul', 'Jun', 'May', 'Abr'];
+let e = structuredClone(EJEMPLOS[2][1]), veces = 5;
+
+$('ejemplos').innerHTML = EJEMPLOS.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('');
+// De abril a septiembre, como se lee una línea de tiempo.
+$('meses').innerHTML = [5, 4, 3, 2, 1, 0].map((i) => `<label for="m${i}">${MESES[i]}<select id="m${i}">${[0, 1, 2, 3].map((v) => `<option value="${v}">${v === 3 ? '3+' : v}</option>`).join('')}</select></label>`).join('');
+const maximo = Math.max(...M.variables.flatMap((v) => v.aportes.map(Math.abs)));
+
+function cliente() {
+  $('limite').value = e.limite; $('uso').value = e.uso; $('pago').value = e.pago;
+  $('v-limite').textContent = 'NT$ ' + num(e.limite); $('v-uso').textContent = e.uso + ' %'; $('v-pago').textContent = e.pago + ' %';
+  e.estados.forEach((v, i) => { $('m' + i).value = v; $('m' + i).className = v ? 'con' : ''; });
+  document.querySelectorAll('#ejemplos button').forEach((b, i) => b.setAttribute('aria-pressed', JSON.stringify(EJEMPLOS[i][1]) === JSON.stringify(e)));
+  const { p, aportes } = puntuar(M, { limite: e.limite, ...atrasos(e.estados), uso_promedio: e.uso / 100, esfuerzo_pago: e.pago / 100 });
+  const corte = 1 / (1 + veces), alerta = p >= corte;
+  $('prob').textContent = pct(p);
+  const orden = [...aportes].sort((a, b) => Math.abs(b.aporte) - Math.abs(a.aporte)), guia = orden.find((a) => (a.aporte > 0) === alerta) || orden[0];
+  $('frase').innerHTML = `<b style="color:var(--tx)">${alerta ? 'Recibe una alerta.' : 'No recibe alerta.'}</b> Lo que más ${guia.aporte > 0 ? 'sube' : 'baja'} su riesgo es: ${NOMBRES[guia.nombre][0].toLowerCase()} (${NOMBRES[guia.nombre][1](guia.valor).toLowerCase().replace('nt$', 'NT$')}). El impago promedio es ${pct(R.tasa_impago)}.`;
+  $('nivel').style.width = p * 100 + '%'; $('nivel').className = alerta ? 'alerta' : '';
+  $('marca').style.left = corte * 100 + '%'; $('marca-t').textContent = 'Alerta desde ' + pct(corte);
+  $('marca-t').style.left = Math.min(corte * 100, 62) + '%';
+  $('aportes').innerHTML = orden.map((a) => {
+    const w = Math.abs(a.aporte) / maximo * 50, [n, f] = NOMBRES[a.nombre];
+    return `<div class="ap"><span>${n}<small>${f(a.valor)}</small></span><span class="eje"><i style="width:${w}%;left:${a.aporte > 0 ? 50 : 50 - w}%;background:var(--${a.aporte > 0 ? 'sube' : 'baja'});border-radius:${a.aporte > 0 ? '0 4px 4px 0' : '4px 0 0 4px'}"></i></span><span class="n">${a.aporte > 0 ? '+' : a.aporte < 0 ? '−' : ''}${num(Math.abs(a.aporte), 2)}</span></div>`;
+  }).join('');
+}
+
+function decision() {
+  const d = M.decisiones[veces - 1], total = d.detectados + d.no_detectados, corte = d.corte;
+  $('v-veces').textContent = veces === 1 ? 'lo mismo que' : veces + ' veces';
+  const costo = d.no_detectados * veces + d.falsas_alarmas, nada = total * veces, todos = d.falsas_alarmas + d.sin_novedad, mejor = Math.min(nada, todos);
+  const ahorro = 1 - costo / mejor;
+  $('cifras').innerHTML = [
+    [pct(corte, 1), 'es la probabilidad desde la que conviene alertar'],
+    [pct(d.detectados / total), `de los impagos se detecta: ${num(d.detectados)} de ${num(total)}`],
+    [num(d.falsas_alarmas), 'clientes que sí pagan reciben una falsa alarma'],
+    [pct(Math.abs(ahorro)), `${ahorro >= 0 ? 'menos' : 'más'} costo que ${nada < todos ? 'no alertar a nadie' : 'alertar a todos'}, la mejor opción sin modelo`],
+  ].map(([a, b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join('');
+  const c = $('puntos'), W = c.clientWidth, col = W / 20, por = W > 760 ? 8 : 4, paso = col / (por + 0.8), x = c.getContext('2d');
+  const filas = Math.ceil(Math.max(...M.franjas.map((f) => Math.round(f.pagan / 10) + Math.round(f.impagos / 10))) / por), H = filas * paso + 58, z = devicePixelRatio || 1;
+  c.width = W * z; c.height = H * z; c.style.height = H + 'px'; x.scale(z, z);
+  const suelo = H - 28, sube = css('--sube'), gris = css('--gris');
+  M.franjas.forEach((f, i) => {
+    const malos = Math.round(f.impagos / 10), n = malos + Math.round(f.pagan / 10);
+    x.fillStyle = sube;
+    for (let k = 0; k < n; k++) {
+      if (k === malos) x.fillStyle = gris;
+      x.beginPath(); x.arc(i * col + (k % por + 0.9) * paso, suelo - (Math.floor(k / por) + 0.6) * paso, paso * 0.38, 0, 7); x.fill();
+    }
+  });
+  x.strokeStyle = css('--l2'); x.beginPath(); x.moveTo(0, suelo + 2); x.lineTo(W, suelo + 2); x.stroke();
+  x.fillStyle = css('--t3'); x.font = '13.5px Geist,Arial';
+  for (const q of [0, 25, 50, 75, 100]) { x.textAlign = q === 0 ? 'left' : q === 100 ? 'right' : 'center'; x.fillText(q + ' %', q / 100 * W, H - 7); }
+  x.strokeStyle = x.fillStyle = css('--tx'); x.lineWidth = 2; x.beginPath(); x.moveTo(corte * W, 0); x.lineTo(corte * W, suelo + 2); x.stroke();
+  x.font = '600 15px Geist,Arial'; x.textAlign = corte > 0.45 && W < 500 ? 'right' : 'left'; x.fillText('Alerta', corte * W + (x.textAlign === 'left' ? 9 : -9), 16);
+}
+
+$('n-prueba').textContent = num(R.particion.prueba);
+$('modelos').innerHTML = [['Regla simple: solo el atraso actual', R.regla_atraso.auc], ['Tarjeta de puntaje, la que usa esta página', R.prueba.tarjeta.auc, R.prueba.tarjeta.auc_ic95], ['Árboles con refuerzo (LightGBM)', R.prueba.arboles.auc, R.prueba.arboles.auc_ic95]]
+  .map(([n, a, ic], i) => `<div class="barra"><div><span>${i === 1 ? `<b>${n}</b>` : n}</span><span class="n">${num(a, 3)}</span></div><span class="r"><i style="width:${(a - 0.5) * 200}%${i === 1 ? ';background:var(--ac)' : ''}"></i></span>${ic ? `<span class="nota">(${num(ic[0], 3)} a ${num(ic[1], 3)})</span>` : ''}</div>`).join('');
+
+const edad = Object.fromEntries(R.equidad.Edad.map((g) => [g.grupo, g]));
+$('t-equidad').textContent = `De cada 100 menores de 30 que sí pagaron, ${num(edad['Hasta 29'].falsas_alarmas * 100)} recibieron una alerta. Entre 30 y 39 años fueron ${num(edad['30 a 39'].falsas_alarmas * 100)}. Se calculó con el corte de 16,7 %, donde un impago cuesta lo mismo que cinco falsas alarmas.`;
+$('equidad').innerHTML = Object.entries(R.equidad).map(([k, l]) => {
+  const orden = { 'Hasta 29': 0, Secundaria: 0, Universidad: 1, Posgrado: 2 };
+  return `<tr class="g"><td colspan="4">${k}</td></tr>` + l.filter((g) => g.grupo !== 'Otros').sort((a, b) => (orden[a.grupo] ?? 1) - (orden[b.grupo] ?? 1)).map((g) => `<tr><td>${g.grupo}</td><td class="n">${pct(g.impago_real, 1)}</td><td class="n">${pct(g.impago_previsto, 1)}</td><td class="n${g.grupo === 'Hasta 29' ? ' mal' : ''}">${pct(g.falsas_alarmas, 1)}</td></tr>`).join('');
+}).join('');
+
+function calibracion() {
+  const s = $('cal'), W = s.clientWidth, H = 340, i = 46, b = 46, m = 0.75, X = (v) => i + v / m * (W - i - 14), Y = (v) => H - b - v / m * (H - b - 14), t3 = 'fill="#a2a7b1" font-size="13.5"';
+  s.innerHTML = [0, 0.25, 0.5, 0.75].map((v) => `<line x1="${i}" x2="${W - 14}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2e35"/><text x="${i - 8}" y="${Y(v) + 4}" text-anchor="end" ${t3}>${v * 100} %</text><text x="${X(v)}" y="${H - b + 20}" text-anchor="middle" ${t3}>${v * 100} %</text>`).join('')
+    + `<text x="${(i + W) / 2}" y="${H - 5}" text-anchor="middle" ${t3}>Impago previsto</text><text x="${i + 6}" y="${Y(0.75) + 16}" ${t3}>Impago real</text><line x1="${X(0)}" y1="${Y(0)}" x2="${X(m)}" y2="${Y(m)}" stroke="#a2a7b1" stroke-dasharray="4 5"/>`
+    + `<polyline fill="none" stroke="#e06a3b" stroke-width="2" points="${R.calibracion.map((c) => X(c.previsto) + ',' + Y(c.real)).join(' ')}"/>`
+    + R.calibracion.map((c, k) => `<circle cx="${X(c.previsto)}" cy="${Y(c.real)}" r="5.5" fill="#e06a3b" stroke="#181a1f" stroke-width="2"/><circle data-k="${k}" cx="${X(c.previsto)}" cy="${Y(c.real)}" r="14" fill="transparent"/>`).join('');
+}
+const globo = $('globo');
+$('cal').addEventListener('pointermove', muestra); $('cal').addEventListener('pointerdown', muestra);
+$('cal').addEventListener('pointerleave', () => { globo.style.opacity = 0; });
+function muestra(ev) {
+  const c = R.calibracion[ev.target.dataset?.k];
+  globo.style.opacity = c ? 1 : 0;
+  if (!c) return;
+  globo.textContent = `${num(c.n)} clientes: previsto ${pct(c.previsto, 1)}, real ${pct(c.real, 1)}`;
+  globo.style.left = Math.min(ev.clientX + 14, innerWidth - 245) + 'px'; globo.style.top = ev.clientY - 54 + 'px';
+}
+
+$('ejemplos').addEventListener('click', (ev) => { const i = ev.target.dataset.i; if (i) { e = structuredClone(EJEMPLOS[i][1]); cliente(); } });
+for (const k of ['limite', 'uso', 'pago']) $(k).addEventListener('input', (ev) => { e[k] = +ev.target.value; cliente(); });
+$('meses').addEventListener('change', (ev) => { e.estados[+ev.target.id.slice(1)] = +ev.target.value; cliente(); });
+$('veces').addEventListener('input', (ev) => { veces = +ev.target.value; cliente(); decision(); });
+let ancho = 0;
+const observador = new ResizeObserver(() => { if (innerWidth !== ancho) { ancho = innerWidth; decision(); calibracion(); } });
+observador.observe(document.body);
+const inicia = () => { cliente(); decision(); calibracion(); };
+inicia();
+document.fonts?.ready.then(decision);
+}
+</script>
+</body>
+</html>

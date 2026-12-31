@@ -1,0 +1,5 @@
+datos/*
+!datos/LEEME.md
+__pycache__/
+.pytest_cache/
+.venv/

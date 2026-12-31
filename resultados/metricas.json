@@ -1,0 +1,268 @@
+{
+  "clientes": 29965,
+  "tasa_impago": 0.221258,
+  "particion": {
+    "entrena": 17979,
+    "valida": 5993,
+    "prueba": 5993
+  },
+  "validacion": {
+    "tarjeta": {
+      "auc": 0.761091,
+      "gini": 0.522183,
+      "ks": 0.408002,
+      "precision_media": 0.533232,
+      "brier": 0.137704
+    },
+    "arboles": {
+      "auc": 0.788722,
+      "gini": 0.577444,
+      "ks": 0.430488,
+      "precision_media": 0.564868,
+      "brier": 0.133384
+    },
+    "arboles_con_datos_sensibles": {
+      "auc": 0.790902,
+      "gini": 0.581803,
+      "ks": 0.435416,
+      "precision_media": 0.568902,
+      "brier": 0.132935
+    }
+  },
+  "prueba": {
+    "tarjeta": {
+      "auc": 0.755758,
+      "gini": 0.511516,
+      "ks": 0.398988,
+      "precision_media": 0.528206,
+      "brier": 0.138825,
+      "auc_ic95": [
+        0.739009,
+        0.771919
+      ]
+    },
+    "arboles": {
+      "auc": 0.775742,
+      "gini": 0.551484,
+      "ks": 0.419638,
+      "precision_media": 0.558313,
+      "brier": 0.135757,
+      "auc_ic95": [
+        0.760499,
+        0.790489
+      ]
+    },
+    "arboles_con_datos_sensibles": {
+      "auc": 0.778038,
+      "gini": 0.556076,
+      "ks": 0.427587,
+      "precision_media": 0.561071,
+      "brier": 0.135274,
+      "auc_ic95": [
+        0.762861,
+        0.792822
+      ]
+    }
+  },
+  "regla_atraso": {
+    "auc": 0.692381
+  },
+  "arboles_menos_tarjeta_ic95": [
+    0.012097,
+    0.027605
+  ],
+  "sensibles_menos_arboles_ic95": [
+    0.000134,
+    0.004328
+  ],
+  "calibracion": [
+    {
+      "previsto": 0.082688,
+      "real": 0.079885,
+      "n": 1039
+    },
+    {
+      "previsto": 0.090985,
+      "real": 0.067485,
+      "n": 163
+    },
+    {
+      "previsto": 0.098391,
+      "real": 0.110276,
+      "n": 798
+    },
+    {
+      "previsto": 0.110183,
+      "real": 0.122807,
+      "n": 513
+    },
+    {
+      "previsto": 0.126565,
+      "real": 0.147595,
+      "n": 603
+    },
+    {
+      "previsto": 0.137271,
+      "real": 0.140816,
+      "n": 490
+    },
+    {
+      "previsto": 0.179204,
+      "real": 0.203704,
+      "n": 594
+    },
+    {
+      "previsto": 0.269149,
+      "real": 0.249158,
+      "n": 594
+    },
+    {
+      "previsto": 0.439482,
+      "real": 0.406302,
+      "n": 603
+    },
+    {
+      "previsto": 0.678473,
+      "real": 0.686242,
+      "n": 596
+    }
+  ],
+  "decision": {
+    "costo_no_detectado": 5.0,
+    "costo_falsa_alarma": 1.0,
+    "corte": 0.166667,
+    "mejor_corte_validacion": 0.14,
+    "costo_modelo": 0.587018,
+    "costo_sin_alertas": 1.106291,
+    "costo_alertar_a_todos": 0.778742,
+    "costo_arboles": 0.570999,
+    "matriz": {
+      "detectados": 889,
+      "no_detectados": 437,
+      "falsas_alarmas": 1333,
+      "sin_novedad": 3334
+    }
+  },
+  "equidad": {
+    "Sexo": [
+      {
+        "grupo": "Hombres",
+        "n": 2332,
+        "impago_real": 0.243997,
+        "impago_previsto": 0.226886,
+        "alertas": 0.381647,
+        "detecta": 0.650264,
+        "falsas_alarmas": 0.294952
+      },
+      {
+        "grupo": "Mujeres",
+        "n": 3661,
+        "impago_real": 0.206774,
+        "impago_previsto": 0.214686,
+        "alertas": 0.363835,
+        "detecta": 0.685601,
+        "falsas_alarmas": 0.279959
+      }
+    ],
+    "Educación": [
+      {
+        "grupo": "Otros",
+        "n": 90,
+        "impago_real": 0.055556,
+        "impago_previsto": 0.162273,
+        "alertas": 0.222222,
+        "detecta": 0.2,
+        "falsas_alarmas": 0.223529
+      },
+      {
+        "grupo": "Posgrado",
+        "n": 2090,
+        "impago_real": 0.179426,
+        "impago_previsto": 0.186219,
+        "alertas": 0.32823,
+        "detecta": 0.592,
+        "falsas_alarmas": 0.270554
+      },
+      {
+        "grupo": "Secundaria",
+        "n": 1044,
+        "impago_real": 0.26341,
+        "impago_previsto": 0.245695,
+        "alertas": 0.396552,
+        "detecta": 0.698182,
+        "falsas_alarmas": 0.288687
+      },
+      {
+        "grupo": "Universidad",
+        "n": 2769,
+        "impago_real": 0.242326,
+        "impago_previsto": 0.23646,
+        "alertas": 0.397978,
+        "detecta": 0.706408,
+        "falsas_alarmas": 0.299333
+      }
+    ],
+    "Edad": [
+      {
+        "grupo": "30 a 39",
+        "n": 2208,
+        "impago_real": 0.208333,
+        "impago_previsto": 0.203424,
+        "alertas": 0.34375,
+        "detecta": 0.643478,
+        "falsas_alarmas": 0.264874
+      },
+      {
+        "grupo": "40 a 49",
+        "n": 1298,
+        "impago_real": 0.233436,
+        "impago_previsto": 0.215225,
+        "alertas": 0.358243,
+        "detecta": 0.666667,
+        "falsas_alarmas": 0.264322
+      },
+      {
+        "grupo": "50 o más",
+        "n": 560,
+        "impago_real": 0.258929,
+        "impago_previsto": 0.233191,
+        "alertas": 0.391071,
+        "detecta": 0.710345,
+        "falsas_alarmas": 0.279518
+      },
+      {
+        "grupo": "Hasta 29",
+        "n": 1927,
+        "impago_real": 0.216917,
+        "impago_previsto": 0.236613,
+        "alertas": 0.404255,
+        "detecta": 0.688995,
+        "falsas_alarmas": 0.325381
+      }
+    ]
+  },
+  "variables": {
+    "iv": {
+      "limite": 0.184338,
+      "atraso_actual": 0.881732,
+      "atraso_maximo": 0.761847,
+      "meses_con_atraso": 0.850164,
+      "uso_actual": 0.056138,
+      "uso_promedio": 0.087878,
+      "parte_pagada": 0.237687,
+      "esfuerzo_pago": 0.053961
+    },
+    "retiradas": [
+      "uso_actual",
+      "parte_pagada"
+    ],
+    "coeficientes": {
+      "limite": 0.549222,
+      "atraso_actual": 0.588873,
+      "atraso_maximo": 0.266448,
+      "meses_con_atraso": 0.245082,
+      "uso_promedio": 0.147159,
+      "esfuerzo_pago": 0.949662
+    }
+  }
+}
